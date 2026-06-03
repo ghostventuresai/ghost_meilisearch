@@ -1642,10 +1642,10 @@ impl<'a, 't, 'i> Settings<'a, 't, 'i> {
             sortable_fields: _,
             foreign_keys: _,
             criteria: _,
-            stop_words: Setting::NotSet, // TODO (require force reindexing of searchables)
-            non_separator_tokens: Setting::NotSet, // TODO (require force reindexing of searchables)
-            separator_tokens: Setting::NotSet, // TODO (require force reindexing of searchables)
-            dictionary: Setting::NotSet, // TODO (require force reindexing of searchables)
+            stop_words: _,
+            non_separator_tokens: _,
+            separator_tokens: _,
+            dictionary: _,
             distinct_field: _,
             synonyms: _,
             primary_key: _,
@@ -1660,7 +1660,7 @@ impl<'a, 't, 'i> Settings<'a, 't, 'i> {
             proximity_precision: _,
             embedder_settings: _,
             search_cutoff: _,
-            localized_attributes_rules: Setting::NotSet, // TODO (require force reindexing of searchables)
+            localized_attributes_rules: _,
             prefix_search: _,
             facet_search: _,
             disable_on_numbers: _,
@@ -1703,6 +1703,11 @@ impl<'a, 't, 'i> Settings<'a, 't, 'i> {
             self.update_prefix_search()?;
             self.update_exact_words()?;
             self.update_disabled_typos_terms()?;
+            self.update_stop_words()?;
+            self.update_non_separator_tokens()?;
+            self.update_separator_tokens()?;
+            self.update_dictionary()?;
+            self.update_localized_attributes_rules()?;
 
             // Note that we don't need to update the searchables here,
             // as it will be done after the settings update.
@@ -2676,6 +2681,18 @@ pub trait SettingsDelta {
     fn old_prefix_search(&self) -> &PrefixSearch;
     fn new_prefix_search(&self) -> &PrefixSearch;
 
+    fn old_stop_words(&self) -> &Option<fst::Set<Vec<u8>>>;
+    fn new_stop_words(&self) -> &Option<fst::Set<Vec<u8>>>;
+
+    fn old_dictionary(&self) -> &Option<BTreeSet<String>>;
+    fn new_dictionary(&self) -> &Option<BTreeSet<String>>;
+
+    fn old_allowed_separators(&self) -> &Option<BTreeSet<String>>;
+    fn new_allowed_separators(&self) -> &Option<BTreeSet<String>>;
+
+    fn old_localized_attributes_rules(&self) -> &[LocalizedAttributesRule];
+    fn new_localized_attributes_rules(&self) -> &[LocalizedAttributesRule];
+
     fn old_filterable_rules(&self) -> &[FilterableAttributesRule];
     fn new_filterable_rules(&self) -> &[FilterableAttributesRule];
 
@@ -2730,6 +2747,34 @@ impl SettingsDelta for InnerIndexSettingsDiff {
     }
     fn new_prefix_search(&self) -> &PrefixSearch {
         &self.new.prefix_search
+    }
+
+    fn old_stop_words(&self) -> &Option<fst::Set<Vec<u8>>> {
+        &self.old.stop_words
+    }
+    fn new_stop_words(&self) -> &Option<fst::Set<Vec<u8>>> {
+        &self.new.stop_words
+    }
+
+    fn old_dictionary(&self) -> &Option<BTreeSet<String>> {
+        &self.old.dictionary
+    }
+    fn new_dictionary(&self) -> &Option<BTreeSet<String>> {
+        &self.new.dictionary
+    }
+
+    fn old_allowed_separators(&self) -> &Option<BTreeSet<String>> {
+        &self.old.allowed_separators
+    }
+    fn new_allowed_separators(&self) -> &Option<BTreeSet<String>> {
+        &self.new.allowed_separators
+    }
+
+    fn old_localized_attributes_rules(&self) -> &[LocalizedAttributesRule] {
+        &self.old.localized_attributes_rules
+    }
+    fn new_localized_attributes_rules(&self) -> &[LocalizedAttributesRule] {
+        &self.new.localized_attributes_rules
     }
 
     fn old_filterable_rules(&self) -> &[FilterableAttributesRule] {
