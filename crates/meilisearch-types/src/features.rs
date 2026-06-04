@@ -23,6 +23,7 @@ pub struct RuntimeTogglableFeatures {
     pub chat_completions: bool,
     pub multimodal: bool,
     pub foreign_keys: bool,
+    pub legacy_search: bool,
 }
 
 #[derive(Default, Debug, Clone, Copy)]

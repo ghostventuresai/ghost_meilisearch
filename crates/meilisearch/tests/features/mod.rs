@@ -29,7 +29,8 @@ async fn experimental_features() {
       "compositeEmbedders": false,
       "chatCompletions": false,
       "multimodal": false,
-      "foreignKeys": false
+      "foreignKeys": false,
+      "legacySearch": false
     }
     "###);
 
@@ -49,7 +50,8 @@ async fn experimental_features() {
       "compositeEmbedders": false,
       "chatCompletions": false,
       "multimodal": false,
-      "foreignKeys": false
+      "foreignKeys": false,
+      "legacySearch": false
     }
     "###);
 
@@ -69,7 +71,8 @@ async fn experimental_features() {
       "compositeEmbedders": false,
       "chatCompletions": false,
       "multimodal": false,
-      "foreignKeys": false
+      "foreignKeys": false,
+      "legacySearch": false
     }
     "###);
 
@@ -90,7 +93,8 @@ async fn experimental_features() {
       "compositeEmbedders": false,
       "chatCompletions": false,
       "multimodal": false,
-      "foreignKeys": false
+      "foreignKeys": false,
+      "legacySearch": false
     }
     "###);
 
@@ -111,7 +115,8 @@ async fn experimental_features() {
       "compositeEmbedders": false,
       "chatCompletions": false,
       "multimodal": false,
-      "foreignKeys": false
+      "foreignKeys": false,
+      "legacySearch": false
     }
     "###);
 }
@@ -139,7 +144,8 @@ async fn experimental_feature_metrics() {
       "compositeEmbedders": false,
       "chatCompletions": false,
       "multimodal": false,
-      "foreignKeys": false
+      "foreignKeys": false,
+      "legacySearch": false
     }
     "###);
 
@@ -184,14 +190,14 @@ async fn errors() {
     let (response, code) = server.set_features(json!({"NotAFeature": true})).await;
 
     meili_snap::snapshot!(code, @"400 Bad Request");
-    meili_snap::snapshot!(meili_snap::json_string!(response), @r#"
+    meili_snap::snapshot!(meili_snap::json_string!(response), @r###"
     {
-      "message": "Unknown field `NotAFeature`: expected one of `metrics`, `logsRoute`, `editDocumentsByFunction`, `containsFilter`, `dynamicSearchRules`, `network`, `getTaskDocumentsRoute`, `taskQueueCompactionRoute`, `compositeEmbedders`, `chatCompletions`, `multimodal`, `foreignKeys`",
+      "message": "Unknown field `NotAFeature`: expected one of `metrics`, `logsRoute`, `editDocumentsByFunction`, `containsFilter`, `dynamicSearchRules`, `network`, `getTaskDocumentsRoute`, `taskQueueCompactionRoute`, `compositeEmbedders`, `chatCompletions`, `multimodal`, `foreignKeys`, `legacySearch`",
       "code": "bad_request",
       "type": "invalid_request",
       "link": "https://docs.meilisearch.com/errors#bad_request"
     }
-    "#);
+    "###);
 
     // The type must be a bool, not a number
     let (response, code) = server.set_features(json!({FEATURE_NAME: 42})).await;
@@ -327,7 +333,7 @@ async fn multi_search_with_personalization_without_enabling_the_feature() {
     meili_snap::snapshot!(code, @"400 Bad Request");
     meili_snap::snapshot!(meili_snap::json_string!(response), @r###"
     {
-      "message": "Inside `.queries[0]`: Using `.personalize` is not allowed in federated queries.\n - Hint: remove `personalize` from query #0 or remove `federation` from the request",
+      "message": "Inside `.queries[0]`: Using `.personalize` is not allowed in federated queries.\n - Hint: remove `personalize` from the query or remove `federation` from the request",
       "code": "invalid_multi_search_query_personalization",
       "type": "invalid_request",
       "link": "https://docs.meilisearch.com/errors#invalid_multi_search_query_personalization"
