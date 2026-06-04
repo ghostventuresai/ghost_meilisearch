@@ -47,6 +47,7 @@ pub struct ExperimentalFeaturesApi;
             chat_completions: Some(false),
             multimodal: Some(false),
             foreign_keys: Some(false),
+            legacy_search: Some(false),
         })),
         (status = 401, description = "The authorization header is missing.", body = ResponseError, content_type = "application/json", example = json!(
             {
@@ -114,6 +115,9 @@ pub struct RuntimeTogglableFeatures {
     /// Enable foreign key support for document hydration
     #[deserr(default)]
     pub foreign_keys: Option<bool>,
+    /// Enable legacy search pipeline
+    #[deserr(default)]
+    pub legacy_search: Option<bool>,
 }
 
 impl From<meilisearch_types::features::RuntimeTogglableFeatures> for RuntimeTogglableFeatures {
@@ -131,6 +135,7 @@ impl From<meilisearch_types::features::RuntimeTogglableFeatures> for RuntimeTogg
             chat_completions,
             multimodal,
             foreign_keys,
+            legacy_search,
         } = value;
 
         Self {
@@ -146,6 +151,7 @@ impl From<meilisearch_types::features::RuntimeTogglableFeatures> for RuntimeTogg
             chat_completions: Some(chat_completions),
             multimodal: Some(multimodal),
             foreign_keys: Some(foreign_keys),
+            legacy_search: Some(legacy_search),
         }
     }
 }
@@ -164,6 +170,7 @@ pub struct PatchExperimentalFeatureAnalytics {
     chat_completions: bool,
     multimodal: bool,
     foreign_keys: bool,
+    legacy_search: bool,
 }
 
 impl Aggregate for PatchExperimentalFeatureAnalytics {
@@ -185,6 +192,7 @@ impl Aggregate for PatchExperimentalFeatureAnalytics {
             chat_completions: new.chat_completions,
             multimodal: new.multimodal,
             foreign_keys: new.foreign_keys,
+            legacy_search: new.legacy_search,
         })
     }
 
@@ -212,6 +220,7 @@ impl Aggregate for PatchExperimentalFeatureAnalytics {
             chat_completions: Some(false),
             multimodal: Some(false),
             foreign_keys: Some(false),
+            legacy_search: Some(false),
          })),
         (status = 401, description = "The authorization header is missing.", body = ResponseError, content_type = "application/json", example = json!(
             {
@@ -264,6 +273,7 @@ async fn patch_features(
         chat_completions: new_features.0.chat_completions.unwrap_or(old_features.chat_completions),
         multimodal: new_features.0.multimodal.unwrap_or(old_features.multimodal),
         foreign_keys: new_features.0.foreign_keys.unwrap_or(old_features.foreign_keys),
+        legacy_search: new_features.0.legacy_search.unwrap_or(old_features.legacy_search),
     };
 
     // explicitly destructure for analytics rather than using the `Serialize` implementation, because
@@ -282,6 +292,7 @@ async fn patch_features(
         chat_completions,
         multimodal,
         foreign_keys,
+        legacy_search,
     } = new_features;
 
     analytics.publish(
@@ -298,6 +309,7 @@ async fn patch_features(
             chat_completions,
             multimodal,
             foreign_keys,
+            legacy_search,
         },
         &req,
     );
