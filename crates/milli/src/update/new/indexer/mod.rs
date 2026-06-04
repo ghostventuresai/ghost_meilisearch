@@ -181,7 +181,7 @@ where
 
         indexing_context.progress.update_progress(IndexingStep::WaitingForExtractors);
 
-        let (facet_field_ids_delta, word_delta, index_embeddings) =
+        let (facet_field_ids_delta, word_delta, exact_word_delta, index_embeddings) =
             extractor_handle.join().unwrap()?;
 
         indexing_context.progress.update_progress(IndexingStep::WritingEmbeddingsToDatabase);
@@ -206,6 +206,7 @@ where
                 wtxn,
                 global_fields_ids_map,
                 &word_delta,
+                &exact_word_delta,
                 facet_field_ids_delta,
             )
         })
@@ -368,13 +369,15 @@ where
 
         indexing_context.progress.update_progress(IndexingStep::WaitingForExtractors);
 
-        let (index_embeddings, mut word_delta, facet_field_ids_delta) =
+        let (index_embeddings, mut word_delta, mut exact_word_delta, facet_field_ids_delta) =
             extractor_handle.join().unwrap()?;
 
         // Insert the recently added numbers into the added words
-        word_delta.added.extend(numbers_to_add_to_words_fst);
+        word_delta.added.extend(numbers_to_add_to_words_fst.iter().cloned());
         // Insert the recently removed numbers into deleted words
-        word_delta.deleted.extend(numbers_to_delete_from_words_fst);
+        word_delta.deleted.extend(numbers_to_delete_from_words_fst.iter().cloned());
+        exact_word_delta.added.extend(numbers_to_delete_from_words_fst);
+        exact_word_delta.deleted.extend(numbers_to_add_to_words_fst);
 
         indexing_context.progress.update_progress(IndexingStep::WritingEmbeddingsToDatabase);
 
@@ -401,6 +404,7 @@ where
                 wtxn,
                 global_fields_ids_map,
                 &word_delta,
+                &exact_word_delta,
                 facet_field_ids_delta,
             )?;
 
