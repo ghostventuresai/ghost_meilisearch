@@ -488,6 +488,7 @@ dependencies = [
  "http-client",
  "rand 0.8.5",
  "reqwest-eventsource",
+ "routes",
  "secrecy",
  "serde",
  "serde_json",
@@ -4527,6 +4528,7 @@ dependencies = [
  "milli",
  "papaya",
  "roaring 0.10.12",
+ "routes",
  "rustc-hash 2.1.1",
  "serde",
  "serde-cs",
@@ -4635,6 +4637,7 @@ dependencies = [
  "rayon",
  "rhai",
  "roaring 0.10.12",
+ "routes",
  "rstar",
  "rustc-hash 2.1.1",
  "safetensors 0.6.2",
@@ -6255,7 +6258,10 @@ version = "1.47.0"
 dependencies = [
  "actix-web",
  "routes-macros",
+ "serde_json",
+ "time",
  "utoipa",
+ "uuid",
 ]
 
 [[package]]
