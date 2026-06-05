@@ -39,6 +39,7 @@ pub(super) fn post_process<MSP>(
     wtxn: &mut RwTxn<'_>,
     mut global_fields_ids_map: GlobalFieldsIdsMap<'_>,
     word_delta: &WordDelta,
+    exact_word_delta: &WordDelta,
     facet_field_ids_delta: FacetFieldIdsDelta,
 ) -> Result<()>
 where
@@ -55,9 +56,17 @@ where
     )?;
     compute_facet_search_database(index, wtxn, global_fields_ids_map, indexing_context.progress)?;
     indexing_context.progress.update_progress(IndexingStep::PostProcessingWords);
-    if let Some(prefix_data) = compute_word_fst(index, wtxn, word_delta, indexing_context.progress)?
+    if let Some(prefix_data) =
+        compute_word_fst(index, wtxn, word_delta, exact_word_delta, indexing_context.progress)?
     {
-        compute_prefix_database(index, wtxn, word_delta, &prefix_data, indexing_context.progress)?;
+        compute_prefix_database(
+            index,
+            wtxn,
+            word_delta,
+            exact_word_delta,
+            &prefix_data,
+            indexing_context.progress,
+        )?;
     }
 
     Ok(())
@@ -73,15 +82,43 @@ fn compute_prefix_database(
     index: &Index,
     wtxn: &mut RwTxn,
     word_delta: &WordDelta,
+    exact_word_delta: &WordDelta,
     prefix_data: &PrefixData,
     progress: &Progress,
 ) -> Result<()> {
     progress.update_progress(PostProcessingWords::ComputePrefixes);
     let prefix_fst = fst::Set::new(&prefix_data.prefixes_fst_mmap[..])?;
-    let modified = compute_prefixes(&prefix_fst, word_delta.added_or_modified_words())?;
-    let deleted = compute_prefixes(&prefix_fst, word_delta.deleted_words())?;
 
-    compute_prefix_database_from_sources(index, wtxn, &modified, &deleted, progress)
+    let tolerant_modified = compute_prefixes(&prefix_fst, word_delta.added_or_modified_words())?;
+    let tolerant_deleted = compute_prefixes(&prefix_fst, word_delta.deleted_words())?;
+
+    let exact_modified =
+        compute_prefixes(&prefix_fst, exact_word_delta.added_or_modified_words())?;
+    let exact_deleted = compute_prefixes(&prefix_fst, exact_word_delta.deleted_words())?;
+
+    let mut modified_for_fid_prefixes = tolerant_modified.clone();
+    modified_for_fid_prefixes.extend(exact_modified.iter().cloned());
+    let mut deleted_for_fid_prefixes = tolerant_deleted.clone();
+    deleted_for_fid_prefixes.extend(exact_deleted.iter().cloned());
+
+    progress.update_progress(PostProcessingWords::WordPrefixDocids);
+    compute_word_prefix_docids(wtxn, index, &tolerant_modified, &tolerant_deleted)?;
+
+    progress.update_progress(PostProcessingWords::ExactWordPrefixDocids);
+    compute_exact_word_prefix_docids(wtxn, index, &exact_modified, &exact_deleted)?;
+
+    progress.update_progress(PostProcessingWords::WordPrefixFieldIdDocids);
+    compute_word_prefix_fid_docids(wtxn, index, &modified_for_fid_prefixes, &deleted_for_fid_prefixes)?;
+
+    progress.update_progress(PostProcessingWords::WordPrefixPositionDocids);
+    compute_word_prefix_position_docids(
+        wtxn,
+        index,
+        &modified_for_fid_prefixes,
+        &deleted_for_fid_prefixes,
+    )?;
+
+    Ok(())
 }
 
 #[tracing::instrument(
@@ -159,6 +196,7 @@ fn compute_word_fst(
     index: &Index,
     wtxn: &mut RwTxn,
     word_delta: &WordDelta,
+    exact_word_delta: &WordDelta,
     progress: &Progress,
 ) -> Result<Option<PrefixData>> {
     progress.update_progress(PostProcessingWords::WordFst);
@@ -176,6 +214,17 @@ fn compute_word_fst(
             }
             Either::Right(deleted_word) => {
                 word_fst_builder.register_word(DelAdd::Deletion, deleted_word.as_ref())?;
+            }
+        }
+    }
+
+    for either in exact_word_delta.added_or_deleted_words() {
+        match either {
+            Either::Left(added_word) => {
+                word_fst_builder.register_exact_word_for_prefixes(DelAdd::Addition, added_word.as_ref())?;
+            }
+            Either::Right(deleted_word) => {
+                word_fst_builder.register_exact_word_for_prefixes(DelAdd::Deletion, deleted_word.as_ref())?;
             }
         }
     }
